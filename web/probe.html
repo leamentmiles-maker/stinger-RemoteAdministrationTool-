@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>probe</title>
+<style>
+body{margin:0;background:#05060c;color:#c8d3ff;font:14px Consolas,monospace;display:flex;align-items:center;justify-content:center;height:100vh}
+.b{padding:26px 30px;border:1px solid #2b3570;background:#0a0d1a;min-width:340px;text-align:center}
+#s{font-size:20px;letter-spacing:2px;margin-bottom:12px}
+.ok{color:#39ff9a}.bad{color:#ff5d7a}.w{color:#ffb86b}
+code{color:#c084fc}
+</style></head><body>
+<div class="b"><div id="s" class="w">CONNECTING</div><div id="m">talking to the server...</div></div>
+<script>
+const id = 'probe-' + Math.random().toString(36).slice(2, 7);
+const ws = new WebSocket('ws://' + location.host + '/agent?id=' + id);
+const s = document.getElementById('s'), m = document.getElementById('m');
+ws.onopen = () => {
+  s.textContent = 'OK'; s.className = 'ok';
+  m.innerHTML = 'linked as <code>' + id + '</code><br>it should appear in the portal now';
+  ws.send(JSON.stringify({ t: 'hello', d: { host: 'PROBE ' + navigator.platform, user: 'browser', ip: 'this device', probe: 1 } }));
+  setInterval(() => { if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping' })); }, 15000);
+};
+ws.onerror = () => { s.textContent = 'FAILED'; s.className = 'bad'; m.innerHTML = 'cannot reach <code>' + location.host + '</code><br>firewall, wrong IP, or server down'; };
+ws.onclose = () => { if (s.textContent !== 'FAILED') { s.textContent = 'CLOSED'; s.className = 'bad'; } };
+</script></body></html>

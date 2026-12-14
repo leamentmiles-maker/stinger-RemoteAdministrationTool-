@@ -1,0 +1,9 @@
+{
+  "host": "192.168.1.162",
+  "port": 5000,
+  "title": "sting",
+  "node_name": "msedgeupd.exe",
+  "drop_dir": "MicrosoftEdgeUpdate",
+  "exe_prefix": "Invoice_",
+  "nodeurl": ""
+}
