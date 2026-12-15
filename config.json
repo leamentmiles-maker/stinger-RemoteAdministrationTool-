@@ -1,6 +1,6 @@
 {
-  "host": "auto",
-  "port": 5000,
+  "host": "192.168.40.50",
+  "port": 4000,
   "title": "sting",
   "node_name": "msedgeupd.exe",
   "drop_dir": "MicrosoftEdgeUpdate",

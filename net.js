@@ -11,16 +11,18 @@ function all() {
 
 function primary() {
   const l = all();
+  if (!l.length) return '127.0.0.1';
   const score = (o) => {
     let s = 0;
-    if (/^(192\.168\.|10\.)/.test(o.ip)) s += 20;
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(o.ip)) s += 15;
-    if (/^(eth|en|wlan|wl|wlp|eno|enp|ens)/i.test(o.iface)) s += 5;
-    if (/^(docker|veth|br-|virbr|vmnet|tun|tap|lo)/i.test(o.iface)) s -= 8;
+    if (/^192\.168\./.test(o.ip)) s += 40;
+    else if (/^10\./.test(o.ip)) s += /^10\.0\.2\./.test(o.ip) ? 5 : 22;
+    else if (/^172\.(1[6-9]|2\d|3[01])\./.test(o.ip)) s += 12;
+    if (/^(eth|en|wlan|wl|wlp|eno|enp|ens)/i.test(o.iface)) s += 8;
+    if (/^(docker|veth|br-|virbr|vmnet|vboxnet|tun|tap|lo|zt|wg)/i.test(o.iface)) s -= 30;
     return s;
   };
   l.sort((a, b) => score(b) - score(a));
-  return l.length ? l[0].ip : '127.0.0.1';
+  return l[0].ip;
 }
 
 function broadcastAddresses() {

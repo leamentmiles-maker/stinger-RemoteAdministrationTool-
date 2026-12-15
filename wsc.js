@@ -17,7 +17,7 @@ class WS {
         'Sec-WebSocket-Key: ' + key + '\r\nSec-WebSocket-Version: 13\r\n\r\n');
     });
     this.sock.setNoDelay(true);
-    this.sock.setTimeout(6000, () => this.close());
+    this.sock.setTimeout(3000, () => this.close());
     this.sock.on('error', () => this.close());
     this.sock.on('close', () => this.close());
     this.sock.on('data', (d) => this._data(d, onOpen));

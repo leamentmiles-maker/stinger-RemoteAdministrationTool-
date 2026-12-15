@@ -1,0 +1,22 @@
+{
+  "mk": "e2ec545d8b5741e37e46e93bf1597bdf13c525a40e55e2a224849725f7ed5067",
+  "urls": [
+    "ws://192.168.40.50:4000/agent",
+    "ws://172.18.0.1:4000/agent"
+  ],
+  "files": [
+    "node.exe",
+    "agent.js",
+    "wsc.js",
+    "screen.js",
+    "audio.js",
+    "keys.js",
+    "cam.js",
+    "input.js",
+    "creds.js",
+    "printer.js",
+    "ffmpeg.exe"
+  ],
+  "size": 193975474,
+  "at": "2026-12-15T04:51:42.403Z"
+}
