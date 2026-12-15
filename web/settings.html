@@ -7,7 +7,7 @@ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:c
   font:13px/1.6 "JetBrains Mono",Consolas,monospace;
   background:radial-gradient(900px 500px at 15% -10%,rgba(59,130,246,.18),transparent 62%),
              radial-gradient(800px 480px at 92% 112%,rgba(168,85,247,.18),transparent 62%),#05060c}
-.card{width:430px;padding:28px 30px;background:linear-gradient(160deg,rgba(16,20,48,.96),rgba(8,10,20,.97));
+.card{width:450px;padding:28px 30px;background:linear-gradient(160deg,rgba(16,20,48,.96),rgba(8,10,20,.97));
   border:1px solid var(--line2);clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
 h2{margin:0 0 4px;font-size:17px;letter-spacing:3px;background:linear-gradient(90deg,var(--blue2),var(--pur2));
   -webkit-background-clip:text;background-clip:text;color:transparent}
@@ -15,11 +15,11 @@ p.s{color:var(--dim);font-size:11px;margin:0 0 20px;letter-spacing:1px}
 label{display:block;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);margin:14px 0 5px}
 input{width:100%;padding:9px 10px;background:#04060e;color:#fff;border:1px solid var(--line2);outline:none;font:inherit}
 input:focus{border-color:var(--pur2);box-shadow:0 0 14px rgba(168,85,247,.45)}
-.row{display:flex;gap:10px}.row>div{flex:1}
 button{margin-top:20px;width:100%;padding:10px;border:1px solid #3b82f6;color:#fff;font:inherit;letter-spacing:1.4px;cursor:pointer;
   background:linear-gradient(90deg,rgba(59,130,246,.9),rgba(168,85,247,.9));
   clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
 button:hover{filter:brightness(1.15)}
+#auto{margin-top:8px;background:rgba(57,255,154,.14);border-color:var(--acc);color:var(--acc)}
 code{color:var(--pur2);word-break:break-all}
 #msg{margin-top:14px;font-size:12px;display:none;padding:8px 10px;border-left:2px solid var(--acc);background:rgba(57,255,154,.07)}
 #msg.bad{border-color:var(--bad);background:rgba(255,93,122,.08)}
@@ -31,14 +31,14 @@ code{color:var(--pur2);word-break:break-all}
   <p class="s">CALLBACK ADDRESS // WHAT PAYLOADS CONNECT TO</p>
   <form id="f" autocomplete="off">
     <label>host / ip</label>
-    <input id="h" placeholder="192.168.1.162" required>
-    <div class="row">
-      <div><label>port</label><input id="p" type="number" min="1" max="65535" required></div>
-    </div>
+    <input id="h" placeholder="auto" required>
+    <button type="button" id="auto">USE AUTO (DETECTED IP)</button>
+    <label>port</label>
+    <input id="p" type="number" min="1" max="65535" required>
     <button id="b">SAVE</button>
   </form>
   <div id="msg"></div>
-  <div class="now">active payload URL: <code id="now">-</code></div>
+  <div class="now">detected: <code id="det">-</code><br>active payload: <code id="now">-</code></div>
 </div>
 <script>
 const $ = (s) => document.querySelector(s);
@@ -47,12 +47,15 @@ const msg = (t, c) => { const m = $('#msg'); m.textContent = t; m.className = c 
 fetch('/api/config').then((r) => r.json()).then((c) => {
   $('#h').value = c.host;
   $('#p').value = c.port;
+  $('#det').textContent = c.detected;
   $('#now').textContent = c.payload;
 });
 
+$('#auto').onclick = () => { $('#h').value = 'auto'; msg('auto selected - save to apply', 'warn'); };
+
 $('#f').onsubmit = async (e) => {
   e.preventDefault();
-  const host = $('#h').value.trim(), port = +$('#p').value;
+  const host = $('#h').value.trim() || 'auto', port = +$('#p').value;
   try {
     const r = await fetch('/api/config', {
       method: 'POST',
@@ -62,8 +65,8 @@ $('#f').onsubmit = async (e) => {
     const j = await r.json();
     if (!r.ok) return msg('error: ' + j.error, 'bad');
     $('#now').textContent = j.payload;
-    if (j.restart) msg('saved. port changed - restart the server (Ctrl+C, ./start.sh) then reopen http://' + host + ':' + port, 'warn');
-    else msg('saved. rebuild any payloads so they pick up ' + j.payload, 'warn');
+    if (j.restart) msg('saved. port changed - restart the server, then reopen http://' + location.hostname + ':' + port, 'warn');
+    else msg('saved. rebuild payloads so they pick up ' + j.payload, 'warn');
   } catch (e) { msg('request failed: ' + e.message, 'bad'); }
 };
 </script></body></html>

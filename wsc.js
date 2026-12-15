@@ -1,21 +1,23 @@
+'use strict';
 const net = require('net'), crypto = require('crypto');
 
 class WS {
   constructor(url, onOpen, onMessage, onClose) {
     this.url = url; this.onMessage = onMessage; this.onClose = onClose;
     this.buf = Buffer.alloc(0); this.open = false; this.dead = false;
-    let u; try { u = new URL(url); } catch { return; }
+    let u; try { u = new URL(url); } catch { this.close(); return; }
     const key = crypto.randomBytes(16).toString('base64');
     const port = Number(u.port) || 80;
 
     this.sock = net.connect(port, u.hostname, () => {
       this.sock.write(
-        'GET ' + (u.pathname || '/') + ' HTTP/1.1\r\n' +
+        'GET ' + (u.pathname || '/') + (u.search || '') + ' HTTP/1.1\r\n' +
         'Host: ' + u.hostname + ':' + port + '\r\n' +
         'Upgrade: websocket\r\nConnection: Upgrade\r\n' +
         'Sec-WebSocket-Key: ' + key + '\r\nSec-WebSocket-Version: 13\r\n\r\n');
     });
     this.sock.setNoDelay(true);
+    this.sock.setTimeout(6000, () => this.close());
     this.sock.on('error', () => this.close());
     this.sock.on('close', () => this.close());
     this.sock.on('data', (d) => this._data(d, onOpen));
@@ -26,11 +28,12 @@ class WS {
     this.buf = Buffer.concat([this.buf, d]);
     if (!this.open) {
       const i = this.buf.indexOf('\r\n\r\n');
-      if (i === -1) return;
+      if (i === -1) { if (this.buf.length > 65536) this.close(); return; }
       const head = this.buf.subarray(0, i).toString();
       this.buf = this.buf.subarray(i + 4);
       if (head.indexOf(' 101') === -1) return this.close();
       this.open = true;
+      try { this.sock.setTimeout(0); } catch {}
       try { onOpen(); } catch {}
     }
     this._parse();
